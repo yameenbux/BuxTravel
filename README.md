@@ -47,6 +47,7 @@ automated. Each section below says which incident caused it.
 - [Measured performance](#measured-performance)
 - [Analytics](#analytics)
 - [Repository layout](#repository-layout)
+- [Known gaps](#known-gaps)
 
 ---
 
@@ -389,8 +390,9 @@ flowchart LR
     D -->|"yes"| E["that commit's date<br/>becomes lastmod"]
 ```
 
-There are tests for both halves: a stamp-only edit must not move the date, and a
-real edit must.
+Two invariants follow, and **neither is currently covered by an automated test** —
+see [Known gaps](#known-gaps). Verify by hand if you touch this logic: a
+stamp-only edit must not move the date, and a real edit must.
 
 A hand-written `lastmod` is **worse than no `lastmod` at all.** Google ignores the
 field wholesale on sitemaps where it proves untrustworthy, so 19 dates maintained
@@ -686,7 +688,20 @@ omitting analytics that are.
 └── CHECKLIST.md                pre-publish checks
 ```
 
-### Unused assets, kept deliberately
+## Known gaps
+
+Recorded because an undocumented gap is indistinguishable from an unnoticed one.
+
+| Gap | Why it matters | Cost to close |
+|---|---|---|
+| **No test suite.** The five tools in `tools/` have structural guards and `--check` modes, but nothing tests the tools themselves. The `lastmod` "meaningful change" logic is the most intricate code here and is verified only by hand | A refactor of `sitemap.mjs` could silently reintroduce the stamp-sensitivity bug the logic exists to avoid | A `node:test` file with two fixture commits would cover the important half |
+| **Cold-cache LCP is 2.76 s** — Google's "needs improvement" band | This is what a first-time visitor from search experiences, which is most visitors | Hero photograph is the remaining weight; an AVIF step or a smaller LCP candidate |
+| **No Google Search Console.** Indexing is inferred from `site:` queries | The site has a known crawl problem and there is no first-party data on it | One DNS TXT record |
+| **Reviews are client-rendered.** Reviewer names are absent from the server HTML | Crawlers that do not execute JS see no review content | Server-render the array into the page at commit time |
+| **`revCount` fallback is a hardcoded `10`** in the markup, overwritten to 15 by script | With JS off the page understates the review count | One-line fix; `TOTAL_REVIEWS` should be the only source |
+| **Payment terms live in four places**, two of which no checker covers | They have drifted before | Extend `faq.mjs` to the terms and corporate pages |
+
+## Unused assets, kept deliberately
 
 Several files in `assets/` are referenced by no page — logo variants in multiple
 formats, `brand-sheet.png`, `favicon-512.png`, and the photographs
